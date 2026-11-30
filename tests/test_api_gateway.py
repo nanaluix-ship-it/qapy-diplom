@@ -1,115 +1,88 @@
-import time
+"""Тесты API приложения и шлюза."""
+import logging
 
 import allure
 import pytest
-import requests
 
-from tests.test_payment_negative import _parse_rows
+from data.cards import APPROVED_CARD, DECLINED_CARD, UNKNOWN_CARD
+from helpers.api_client import ApiClient
+from helpers.assertions import assert_status_code, assert_operation_status
+from helpers.db_helper import (count_payment_rows, parse_rows,
+                               wait_for_new_payment)
 
-APP = "http://localhost:8080"
-GATE = "http://localhost:9999"
+logger = logging.getLogger(__name__)
 
-VALID_BODY = {
-    "number": "4444 4444 4444 4441",
-    "year": "26",
-    "month": "12",
-    "card-holder": "IVAN IVANOV",
-    "cvc": "999",
-}
-DECLINED_BODY = {**VALID_BODY, "number": "4444 4444 4444 4442"}
-UNKNOWN_BODY = {**VALID_BODY, "number": "1234 5678 9012 3456"}
+pytestmark = allure.feature("API-проверки")
+
+INVALID_BODY = {"foo": "bar"}
 
 
-@allure.feature("API-проверки")
+@pytest.fixture
+def api():
+    return ApiClient()
+
+
 @allure.story("Собственное API приложения: /api/v1/pay")
 @allure.severity(allure.severity_level.NORMAL)
-def test_8_1_api_pay_approved(run_sql):
+def test_8_1_api_pay_approved(run_sql, api):
     """8.1: POST /api/v1/pay с APPROVED-картой — 200, статус APPROVED,
     запись в payment_entity создана."""
-    before = _parse_rows(run_sql(
-        "SELECT created FROM payment_entity ORDER BY created DESC LIMIT 1;"))
-    before_created = before[0]["created"] if before else ""
+    before_count = count_payment_rows(run_sql)
 
-    r = requests.post(APP + "/api/v1/pay", json=VALID_BODY, timeout=30)
-    assert r.status_code == 200, (
-        f"Ожидался 200, получен {r.status_code}: {r.text[:200]!r}")
-    status = r.json().get("status")
-    assert status == "APPROVED", (
-        f"Ожидался статус APPROVED, получен {status!r}")
+    r = api.pay(APPROVED_CARD)
+    assert_status_code(r, 200)
+    assert_operation_status(r, "APPROVED")
 
-    # Даём записи время дойти до БД, затем проверяем факт
-    deadline = time.monotonic() + 10
-    new_rows = []
-    while time.monotonic() < deadline:
-        new_rows = _parse_rows(run_sql(
-            f"SELECT * FROM payment_entity WHERE created > '{before_created}';"))
-        if new_rows:
-            break
-        time.sleep(0.5)
+    new_rows = wait_for_new_payment(run_sql, before_count)
     assert new_rows, (
         "Ответ 200/APPROVED получен, но запись в payment_entity не создана — "
         "API-ответ не подтверждён сохранением")
-    print(f"\n[8.1] OK: 200 APPROVED, запись в БД создана "
-          f"(status={new_rows[0].get('status')})")
+    logger.info("8.1 OK: 200 APPROVED, запись в БД создана (status=%s)",
+                new_rows[0].get("status"))
 
 
-@allure.feature("API-проверки")
 @allure.story("Собственное API приложения: /api/v1/credit")
 @allure.severity(allure.severity_level.NORMAL)
-def test_8_2_api_credit_approved():
+def test_8_2_api_credit_approved(api):
     """8.2: POST /api/v1/credit с APPROVED-картой — 200, статус APPROVED."""
-    r = requests.post(APP + "/api/v1/credit", json=VALID_BODY, timeout=30)
-    assert r.status_code == 200, (
-        f"Ожидался 200, получен {r.status_code}: {r.text[:200]!r}")
-    status = r.json().get("status")
-    assert status == "APPROVED", (
-        f"Ожидался статус APPROVED, получен {status!r}")
-    print(f"\n[8.2] OK: 200 APPROVED")
+    r = api.credit(APPROVED_CARD)
+    assert_status_code(r, 200)
+    assert_operation_status(r, "APPROVED")
+    logger.info("8.2 OK: 200 APPROVED")
 
 
-@allure.feature("API-проверки")
 @allure.story("Заглушка шлюза: DECLINED-карта")
 @allure.severity(allure.severity_level.NORMAL)
-def test_8_3_gate_payment_declined():
+def test_8_3_gate_payment_declined(api):
     """8.3: POST /payment (9999) с DECLINED-картой — 200, статус DECLINED
     в теле ответа (код HTTP остаётся 200 — отказ отражается не кодом,
     а полем status)."""
-    r = requests.post(GATE + "/payment", json=DECLINED_BODY, timeout=30)
-    assert r.status_code == 200, (
-        f"Ожидался 200, получен {r.status_code}: {r.text[:200]!r}")
-    status = r.json().get("status")
-    assert status == "DECLINED", (
-        f"Ожидался статус DECLINED, получен {status!r}")
-    print(f"\n[8.3] OK: 200 DECLINED (статус в теле, не в коде)")
+    r = api.gate_payment(DECLINED_CARD)
+    assert_status_code(r, 200)
+    assert_operation_status(r, "DECLINED")
+    logger.info("8.3 OK: 200 DECLINED (статус в теле, не в коде)")
 
 
-@allure.feature("API-проверки")
 @allure.story("Заглушка шлюза: незнакомая карта")
 @allure.severity(allure.severity_level.NORMAL)
-def test_8_4_gate_unknown_card():
+def test_8_4_gate_unknown_card(api):
     """8.4: POST /payment (9999) с незнакомой картой — 400, пустое тело.
     Документированное отличие от сценария 3.3: незнакомая карта
     отклоняется на уровне шлюза кодом ошибки, а не статусом в теле."""
-    r = requests.post(GATE + "/payment", json=UNKNOWN_BODY, timeout=30)
-    assert r.status_code == 400, (
-        f"Ожидался 400, получен {r.status_code}: {r.text[:200]!r}")
-    print(f"\n[8.4] OK: 400, тело пустое — незнакомая карта отклонена шлюзом")
+    r = api.gate_payment(UNKNOWN_CARD)
+    assert_status_code(r, 400)
+    logger.info("8.4 OK: 400, тело пустое — незнакомая карта отклонена шлюзом")
 
 
-@allure.feature("API-проверки")
 @allure.story("Обработка невалидного тела запроса")
 @allure.severity(allure.severity_level.MINOR)
-def test_8_5_api_invalid_body():
+def test_8_5_api_invalid_body(api):
     """8.5: POST /api/v1/credit с невалидным телом — ожидается ошибка
     клиентского класса (4xx). Фактически приложение возвращает 500
-    с message '400 Bad Request' — чужая ошибка шлюза заворачивается
-    в Internal Server Error. См. issue #5, ср. подход issue #3/#4.
-    Тест оставлен как репродукция."""
-    r = requests.post(APP + "/api/v1/credit", json={"foo": "bar"}, timeout=30)
+    с message '400 Bad Request'. См. issue #5. Тест — репродукция."""
+    r = api.credit_invalid_body(INVALID_BODY)
     assert 400 <= r.status_code < 500, (
         f"БАГ ПОДТВЕРЖДЁН (issue #5): невалидное тело запроса "
         f"вернуло {r.status_code} вместо ошибки клиентского класса (4xx). "
-        f"Тело ответа: {r.text[:300]!r}. Ошибка шлюза (400 Bad Request) "
-        f"заворачивается в Internal Server Error."
-    )
-    print(f"\n[8.5] OK: {r.status_code} — ошибка клиентского класса")
+        f"Тело ответа: {r.text[:300]!r}.")
+    logger.info("8.5 OK: %s — ошибка клиентского класса", r.status_code)

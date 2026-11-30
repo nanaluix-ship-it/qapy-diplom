@@ -1,9 +1,29 @@
+# Python
 venv/
 __pycache__/
 *.pyc
+
+# Тесты и отчёты
 .pytest_cache/
 allure-results/
-.DS_Store
-gate-simulator/node_modules/
+allure-report/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Секреты и конфиги окружения
+.env
+*.local
+
+# IDE и ОС
 .idea/
 .gigaide/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Проектные артефакты
+gate-simulator/node_modules/
+*.log

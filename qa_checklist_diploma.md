@@ -109,7 +109,7 @@
 | 8.2 | POST `/api/v1/credit`, APPROVED-карта | 200, статус APPROVED | ✅ | Собственное API приложения: правильные пути — `/api/v1/pay` и `/api/v1/credit` (не `/api/v1/payment`). `test_8_2_api_credit_approved` |
 | 8.3 | POST `/payment` (9999), DECLINED-карта | 200, DECLINED в теле | ✅ | Отказ отражается полем status в теле, HTTP-код остаётся 200. `test_8_3_gate_payment_declined` |
 | 8.4 | POST `/payment` (9999), незнакомая карта | 400, пустое тело | ✅ | Документированное отличие от 3.3: незнакомая карта отклоняется шлюзом кодом ошибки. `test_8_4_gate_unknown_card` |
-| 8.5 | POST `/api/v1/credit`, невалидное тело | Ошибка клиентского класса (4xx) | 🔴 | Фактически 500 «Internal Server Error» с message «400 Bad Request» (issue #5, Minor). `test_8_5_api_invalid_body` |
+| 8.5 | POST `/api/v1/credit`, невалидное тело | Ошибка клиентского класса (4xx) | ❌ | Фактически 500 «Internal Server Error» с message «400 Bad Request» (issue #5, Minor). `test_8_5_api_invalid_body` |
 
 ---
 
