@@ -1,0 +1,1 @@
+order_id=41d0c19c-07c7-48b5-a500-535a7f8c39d5 (created=2026-12-03 08:22:19, payment_id=9670e3a0-4e74-436d-9372-5b1b3929a029, credit_id=NULL) появился после declined-платежа 0c49991c-8da0-43a1-9d4e-e26e6bd9baa2 (status=DECLINED, created=2026-12-03 08:22:19)
