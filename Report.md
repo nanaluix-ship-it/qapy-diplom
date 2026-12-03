@@ -25,6 +25,13 @@ order_entity) и API. Отчёты Allure: allure-report (открыть ком�
 карта, невалидное тело API-запроса. Отдельно проверено требование
 безопасности: номер карты не сохраняется в БД (нарушений не выявлено).
 
+## Как воспроизвести
+
+1. Запустить окружение: `docker-compose up -d` (профили `mysql` и `postgres`,
+   эмулятор шлюза на порту 9999, приложение — 8081/8082).
+2. Прогнать набор: `pytest tests/ -v --alluredir=allure-results`
+3. Открыть отчёт: `allure serve allure-results` (или `allure open allure-report`).
+
 ## Количество тест-кейсов
 
 47 автотестов в 8 группах:
@@ -116,3 +123,4 @@ Python 3, Pytest, Selenium WebDriver, allure-pytest, requests,
 Сопутствующие документы: чек-лист ручного тестирования
 (qa_checklist_diploma.md, v3), план и итоги автоматизации (Plan.md,
 Summary.md), доказательные артефакты (artifacts/, credit.json).
+Контрольный прогон 03.12.2026.
