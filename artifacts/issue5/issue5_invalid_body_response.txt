@@ -1,0 +1,2 @@
+HTTP 500
+{"timestamp":"2026-12-03T09:12:48.483+0000","status":500,"error":"Internal Server Error","message":"400 Bad Request","path":"/api/v1/credit"}

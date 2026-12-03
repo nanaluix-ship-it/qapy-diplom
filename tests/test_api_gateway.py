@@ -81,6 +81,13 @@ def test_8_5_api_invalid_body(api):
     клиентского класса (4xx). Фактически приложение возвращает 500
     с message '400 Bad Request'. См. issue #5. Тест — репродукция."""
     r = api.credit_invalid_body(INVALID_BODY)
+
+    # Доказательство для Allure: полный ответ сервера
+    allure.attach(
+        f"HTTP {r.status_code}\n{r.text}".encode("utf-8"),
+        name="issue5_invalid_body_response",
+        attachment_type=allure.attachment_type.TEXT,
+    )
     assert 400 <= r.status_code < 500, (
         f"БАГ ПОДТВЕРЖДЁН (issue #5): невалидное тело запроса "
         f"вернуло {r.status_code} вместо ошибки клиентского класса (4xx). "
