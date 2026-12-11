@@ -1,4 +1,4 @@
-# teats/test_approved_card.py
+# tests/test_approved_card.py
 
 """Тесты покупки тура по одобренной карте."""
 
@@ -7,6 +7,7 @@ from datetime import date
 
 import allure
 import pytest
+from selenium.common.exceptions import TimeoutException
 
 from config import BANK_TIMEOUT, TOUR_PRICE_KOP
 from data.cards import APPROVED_CARD
@@ -37,7 +38,7 @@ def test_2_1_approved_card_payment(run_sql, payment_page):
 
     try:
         page.wait_success_notification(BANK_TIMEOUT)
-    except Exception:
+    except TimeoutException:
         dump_page_texts(page.driver, "2.1")
         pytest.fail("2.1: уведомление «Успешно» не появилось "
                     f"за {BANK_TIMEOUT} с. Диагностика в логе и скриншоте.")
@@ -68,7 +69,7 @@ def test_2_2_boundary_december(run_sql, payment_page):
 
     try:
         page.wait_success_notification(BANK_TIMEOUT)
-    except Exception:
+    except TimeoutException:
         dump_page_texts(page.driver, f"2.2a_{month}{year}")
         pytest.fail(f"2.2a: срок {month}/{year} не принят банком "
                     f"за {BANK_TIMEOUT} с.")
@@ -92,7 +93,7 @@ def test_2_2_boundary_january_next_year(run_sql, payment_page):
 
     try:
         page.wait_success_notification(BANK_TIMEOUT)
-    except Exception:
+    except TimeoutException:
         dump_page_texts(page.driver, "2.2b")
         pytest.fail(f"2.2b: срок {month}/{year} не принят банком "
                     f"за {BANK_TIMEOUT} с.")

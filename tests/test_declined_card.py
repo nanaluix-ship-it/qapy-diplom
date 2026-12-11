@@ -6,6 +6,7 @@ import logging
 
 import allure
 import pytest
+from selenium.common.exceptions import TimeoutException
 
 from config import BANK_TIMEOUT
 from data.cards import DECLINED_CARD
@@ -37,7 +38,7 @@ def test_3_1_declined_shows_error(payment_page):
         assert "отказал" in error_msg.text, (
             f"Текст уведомления не содержит 'отказал': {error_msg.text!r}")
         logger.info("Уведомление об ошибке найдено: %r", error_msg.text)
-    except Exception:
+    except TimeoutException:
         dump_page_texts(page.driver, "issue1_no_error_notification")
         raise
 
@@ -54,7 +55,7 @@ def test_3_1_declined_does_not_show_success(payment_page):
 
     try:
         success_msg = page.wait_success_notification(BANK_TIMEOUT)
-    except Exception:
+    except TimeoutException:
         logger.info("«Успешно» не появилось — баг не воспроизвёлся "
                     "(или уже исправлен)")
         return

@@ -6,6 +6,7 @@ import logging
 
 import allure
 import pytest
+from selenium.common.exceptions import TimeoutException
 
 from config import BANK_TIMEOUT
 from data.cards import DECLINED_CARD
@@ -39,7 +40,7 @@ def test_5_1_credit_declined_shows_error(credit_page):
         assert "отказал" in error_msg.text, (
             f"Текст уведомления не содержит 'отказал': {error_msg.text!r}")
         logger.info("5.1 Уведомление об отказе найдено: %r", error_msg.text)
-    except Exception:
+    except TimeoutException:
         dump_page_texts(page.driver, "issue1_credit_no_error_notification")
         raise
 
