@@ -24,12 +24,14 @@ def assert_operation_status(response, expected: str):
 
 # --- БД ---
 
+@allure.step("Проверить появление новой записи в таблице платежей")
 def assert_payment_saved(rows, context=""):
     """В таблице платежей должна появиться новая запись."""
     assert rows, f"Новая запись в payment_entity не появилась. {context}"
     return rows
 
 
+@allure.step("Проверить статусы новых записей: ожидался {expected_status}")
 def assert_single_status(rows, expected_status, context=""):
     """Все новые записи должны иметь ожидаемый статус."""
     statuses = {r["status"] for r in rows}
@@ -47,11 +49,13 @@ def assert_status_is(row: dict, expected: str, context: str = ""):
         f"(id={row.get('id')}). {context}")
 
 
+@allure.step("Проверить, что номер карты не сохранён в БД")
 def assert_card_not_in_blob(blob, card_digits, card_spaced, issue_note):
     """Номер карты (с пробелами и без) не должен встречаться в данных БД."""
     assert card_digits not in blob and card_spaced not in blob, issue_note
 
 
+@allure.step("Зафиксировать доказательство и завершить тест: баг подтверждён")
 def attach_and_fail(message, evidence=None, evidence_name="evidence"):
     """Прикрепляет текстовое доказательство и падает с сообщением
     о подтверждённом баге (для репродукций issues)."""
@@ -59,4 +63,3 @@ def attach_and_fail(message, evidence=None, evidence_name="evidence"):
         allure.attach(evidence.encode("utf-8"), name=evidence_name,
                       attachment_type=allure.attachment_type.TEXT)
     pytest.fail(message)
-
