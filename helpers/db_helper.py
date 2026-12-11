@@ -4,6 +4,8 @@
 
 import time
 
+import allure
+
 from config import DB_TIMEOUT
 
 
@@ -44,22 +46,26 @@ def parse_rows(raw_output: str) -> list[dict]:
     return rows
 
 
+@allure.step("Подсчитать записи в payment_entity")
 def count_payment_rows(run_sql) -> int:
     """Возвращает текущее число записей в payment_entity."""
     return len(parse_rows(run_sql("SELECT * FROM payment_entity;")))
 
 
+@allure.step("Подсчитать DECLINED-записи в payment_entity")
 def count_declined_payments(run_sql) -> int:
     """Возвращает текущее число DECLINED-записей в payment_entity."""
     return len(parse_rows(run_sql(
         "SELECT * FROM payment_entity WHERE status = 'DECLINED';")))
 
 
+@allure.step("Подсчитать записи в order_entity")
 def count_orders(run_sql) -> int:
     """Возвращает текущее число записей в order_entity."""
     return len(parse_rows(run_sql("SELECT * FROM order_entity;")))
 
 
+@allure.step("Проверить существование платежа: id={payment_id}")
 def payment_id_exists(run_sql, payment_id: str) -> bool:
     """Проверяет существование платежа по идентификатору."""
     rows = parse_rows(run_sql(
@@ -83,6 +89,7 @@ def _poll(run_sql, sql: str, before_count: int, timeout: int) -> list:
     return []
 
 
+@allure.step("Дождаться новой записи в payment_entity")
 def wait_for_new_payment(run_sql, before_count: int,
                          timeout: int = DB_TIMEOUT) -> list[dict]:
     """Ждёт появления новых записей в payment_entity."""
@@ -91,6 +98,7 @@ def wait_for_new_payment(run_sql, before_count: int,
                  before_count, timeout)
 
 
+@allure.step("Убедиться, что новых записей в payment_entity нет")
 def wait_for_no_new_payment(run_sql, before_count: int,
                             timeout: int = DB_TIMEOUT) -> list[dict]:
     """Следит заданное время: не должна появиться ни одна новая запись.
@@ -100,6 +108,7 @@ def wait_for_no_new_payment(run_sql, before_count: int,
                  before_count, timeout)
 
 
+@allure.step("Дождаться новой DECLINED-записи в payment_entity")
 def wait_for_declined_payment(run_sql, before_count: int,
                               timeout: int = DB_TIMEOUT) -> list[dict]:
     """Ждёт появления новых DECLINED-записей в payment_entity.
@@ -115,6 +124,7 @@ def wait_for_declined_payment(run_sql, before_count: int,
         before_count, timeout)
 
 
+@allure.step("Дождаться новых записей в order_entity")
 def wait_for_new_orders(run_sql, before_count: int,
                         timeout: int = DB_TIMEOUT) -> list[dict]:
     """Ждёт появления новых записей в order_entity."""
@@ -125,6 +135,7 @@ def wait_for_new_orders(run_sql, before_count: int,
         before_count, timeout)
 
 
+@allure.step("Дождаться стабилизации записей payment_entity")
 def wait_for_payment_settled(run_sql, before_count: int, settle: int = 3,
                              timeout: int = DB_TIMEOUT) -> list[dict]:
     """Ждёт появления новых записей и их стабилизации (settle секунд
@@ -148,11 +159,13 @@ def wait_for_payment_settled(run_sql, before_count: int, settle: int = 3,
     return rows[before_count:]
 
 
+@allure.step("Подсчитать записи в credit_request_entity")
 def count_credit_requests(run_sql) -> int:
     """Возвращает текущее число записей в credit_request_entity."""
     return len(parse_rows(run_sql("SELECT * FROM credit_request_entity;")))
 
 
+@allure.step("Дождаться новых записей в credit_request_entity")
 def wait_for_new_credit_requests(run_sql, before_count: int,
                                  timeout: int = DB_TIMEOUT) -> list[dict]:
     """Ждёт появления новых записей в credit_request_entity."""
@@ -163,6 +176,7 @@ def wait_for_new_credit_requests(run_sql, before_count: int,
         before_count, timeout)
 
 
+@allure.step("Искать заказы по payment_id: {payment_id}")
 def wait_for_order_by_payment_id(run_sql, payment_id: str, settle: int = 3,
                                  timeout: int = DB_TIMEOUT) -> list[dict]:
     """Следит за заказами с данным payment_id и возвращает найденные.
@@ -186,6 +200,7 @@ def wait_for_order_by_payment_id(run_sql, payment_id: str, settle: int = 3,
     return rows if prev else []
 
 
+@allure.step("Дождаться стабилизации записей credit_request_entity")
 def wait_for_credit_requests_settled(run_sql, before_count: int,
                                      settle: int = 3,
                                      timeout: int = DB_TIMEOUT) -> list[dict]:

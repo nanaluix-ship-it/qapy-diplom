@@ -10,6 +10,7 @@ import allure
 logger = logging.getLogger(__name__)
 
 
+@allure.step("Прикрепить скриншот: {name}")
 def attach_screenshot(driver, name: str):
     """Сохраняет скриншот локально и прикрепляет к отчёту Allure."""
     os.makedirs("screenshots", exist_ok=True)
@@ -20,6 +21,7 @@ def attach_screenshot(driver, name: str):
                       attachment_type=allure.attachment_type.PNG)
 
 
+@allure.step("Выгрузить тексты страницы: {label}")
 def dump_page_texts(driver, label: str):
     """Диагностика при падении: логгирует видимые тексты страницы
     и сохраняет скриншот."""
